@@ -86,7 +86,7 @@ const CAPABILITIES = [
 const PROVIDERS_SHOWCASE = [
   {
     dot: 'bg-openai',
-    logo: '/provider-openai.svg',
+    logo: `${import.meta.env.BASE_URL}provider-openai.svg`,
     logoTone: 'mono',
     name: 'OpenAI',
     model: 'gpt-5.5',
@@ -136,7 +136,7 @@ const FAQS = [
 const PREVIEW_ANSWERS = [
   {
     dot: 'bg-openai',
-    logo: '/provider-openai.svg',
+    logo: `${import.meta.env.BASE_URL}provider-openai.svg`,
     logoTone: 'mono',
     provider: 'OpenAI',
     model: 'gpt-5.5',
@@ -164,7 +164,7 @@ const PREVIEW_ANSWERS = [
 ];
 
 const MATRIX_MODELS = [
-  { id: 'gpt', label: 'OpenAI', dot: 'bg-openai', logo: '/provider-openai.svg', logoTone: 'mono' },
+  { id: 'gpt', label: 'OpenAI', dot: 'bg-openai', logo: `${import.meta.env.BASE_URL}provider-openai.svg`, logoTone: 'mono' },
   { id: 'gem', label: 'Gemini', dot: 'bg-gemini', logo: '/provider-gemini.svg', logoTone: 'color' },
   { id: 'cld', label: 'Claude', dot: 'bg-claude', logo: '/provider-anthropic.svg', logoTone: 'mono' },
 ];
@@ -347,9 +347,9 @@ export default function LandingPage({ theme = 'dark' }) {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <a href="/debate" className="btn-primary !min-h-11 !px-5">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
-                <span>{t('Compare model answers')}</span>
+              <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-primary !min-h-11 !px-5" target="_blank" rel="noreferrer">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+                <span>{t('Explore on GitHub')}</span>
               </a>
               <a
                 href="#how-it-works"
@@ -373,7 +373,7 @@ export default function LandingPage({ theme = 'dark' }) {
             >
               <span
                 className="h-7 w-7 rounded-full bg-white"
-                style={{ backgroundImage: "url('/github-logo.png')", backgroundSize: '266.667% auto', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' }}
+                style={{ backgroundImage: `url('${import.meta.env.BASE_URL}github-logo.png')`, backgroundSize: '266.667% auto', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' }}
                 aria-hidden="true"
               >
               </span>
@@ -476,7 +476,7 @@ export default function LandingPage({ theme = 'dark' }) {
               Every question passes through four transparent stages designed to expose blind spots before you trust a single model&rsquo;s output.
             </p>
           </div>
-          <a href="/debate" className="btn-secondary self-start md:self-auto">
+          <a href="#comparison" className="btn-secondary self-start md:self-auto">
             <span>Try the pipeline</span>
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </a>
@@ -615,7 +615,7 @@ export default function LandingPage({ theme = 'dark' }) {
       {/* ================================================================
           FEATURES & SECURITY — Architectural hairline bento matrix
          ================================================================ */}
-      <section className="border-y border-light-border-subtle bg-light-surface-muted/35 dark:border-dark-border-subtle dark:bg-dark-surface-muted/20">
+      <section id="comparison" className="scroll-mt-24 border-y border-light-border-subtle bg-light-surface-muted/35 dark:border-dark-border-subtle dark:bg-dark-surface-muted/20">
         <div className="content-max py-20 lg:py-28 flex flex-col gap-10">
           <motion.div
             {...sectionReveal}
@@ -629,7 +629,7 @@ export default function LandingPage({ theme = 'dark' }) {
                 Engineered for rigor, privacy, and control
               </h2>
             </div>
-            <a href="/how-to-use" className="btn-secondary self-start md:self-auto">
+            <a href="#security" className="btn-secondary self-start md:self-auto">
               <span>Read security guide</span>
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
             </a>
@@ -721,7 +721,7 @@ export default function LandingPage({ theme = 'dark' }) {
         </div>
       </section>
 
-      <section className="content-max py-16 lg:py-20">
+      <section id="security" className="content-max scroll-mt-24 py-16 lg:py-20">
         <motion.div {...sectionReveal} className="relative overflow-hidden rounded-2xl border border-light-border/70 bg-light-surface p-7 shadow-lg shadow-black/5 dark:border-dark-border/70 dark:bg-dark-surface sm:p-10 lg:p-12">
           <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-light-border-subtle dark:border-dark-border-subtle" aria-hidden="true" />
           <div className="pointer-events-none absolute -right-2 -top-6 h-36 w-36 rounded-full border border-light-border-subtle dark:border-dark-border-subtle" aria-hidden="true" />
@@ -734,11 +734,11 @@ export default function LandingPage({ theme = 'dark' }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <a href="/debate" className="btn-primary !min-h-11 !px-5">
-                <span>Open the workspace</span>
+              <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-primary !min-h-11 !px-5" target="_blank" rel="noreferrer">
+                <span>{t('Explore on GitHub')}</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
               </a>
-              <a href="/how-to-use" className="btn-secondary !min-h-11 !px-5">Read the guide</a>
+              <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-secondary !min-h-11 !px-5" target="_blank" rel="noreferrer">Read the guide</a>
             </div>
           </div>
         </motion.div>
@@ -747,7 +747,7 @@ export default function LandingPage({ theme = 'dark' }) {
       {/* ================================================================
           FAQ — Two-column editorial hairline accordion
          ================================================================ */}
-      <section className="border-t border-light-border-subtle bg-light-surface-muted/20 dark:border-dark-border-subtle dark:bg-dark-surface-muted/10">
+      <section id="faq" className="scroll-mt-24 border-t border-light-border-subtle bg-light-surface-muted/20 dark:border-dark-border-subtle dark:bg-dark-surface-muted/10">
         <div className="content-max py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <motion.div {...sectionReveal} className="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-24">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-light-border-subtle bg-light-surface px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-light-muted dark:border-dark-border-subtle dark:bg-dark-surface dark:text-dark-muted">
@@ -765,7 +765,9 @@ export default function LandingPage({ theme = 'dark' }) {
               <p className="mt-1 text-[12px] leading-relaxed text-light-text-soft dark:text-dark-text-soft">Billing, key handling, model-call counts, local history, and answer reliability.</p>
             </div>
             <a
-              href="/how-to-use"
+              href="https://github.com/UserAdityaKhawale/DualMind-AI#readme"
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-light-text dark:text-dark-text hover:underline self-start pt-1"
             >
               <span>Read the full documentation</span>

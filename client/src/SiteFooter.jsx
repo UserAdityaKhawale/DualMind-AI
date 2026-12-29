@@ -13,12 +13,11 @@ export default function SiteFooter() {
           </span>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-5 text-[13px] text-light-muted dark:text-dark-muted">
-          <a href="/" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Product</a>
-          <a href="/dashboard" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Dashboard</a>
-          <a href="/debate" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Workspace</a>
-          <a href="/history" className="hover:text-light-text dark:hover:text-dark-text transition-colors">History</a>
-          <a href="/settings" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Keys</a>
-          <a href="/how-to-use" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Security &amp; Docs</a>
+          <a href="#top" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Product</a>
+          <a href="#how-it-works" className="hover:text-light-text dark:hover:text-dark-text transition-colors">How it works</a>
+          <a href="#security" className="hover:text-light-text dark:hover:text-dark-text transition-colors">Security</a>
+          <a href="#faq" className="hover:text-light-text dark:hover:text-dark-text transition-colors">FAQ</a>
+          <a href="https://github.com/UserAdityaKhawale/DualMind-AI" target="_blank" rel="noreferrer" className="hover:text-light-text dark:hover:text-dark-text transition-colors">GitHub</a>
         </nav>
       </div>
     </footer>
