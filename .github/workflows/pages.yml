@@ -26,12 +26,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
       # The checked-in lockfile was produced on Windows and npm omitted this
-      # Linux-only optional Rollup package from its install map. Install the
-      # matching binary explicitly so Vite can build on the Ubuntu runner.
-      - name: Install Rollup Linux binary
+      # Linux-only optional Rollup package from its install map. Fetch its
+      # tarball directly to avoid npm rebuilding the existing workspace graph.
+      - name: Restore Rollup Linux binary
         run: |
           ROLLUP_VERSION="$(node -p "require('./node_modules/rollup/package.json').version")"
-          npm install --no-save --package-lock=false "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION"
+          mkdir -p node_modules/@rollup/rollup-linux-x64-gnu
+          ROLLUP_TARBALL="$(npm pack "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION" --pack-destination "$RUNNER_TEMP")"
+          tar -xzf "$RUNNER_TEMP/$ROLLUP_TARBALL" -C node_modules/@rollup/rollup-linux-x64-gnu --strip-components=1
       - name: Build landing page only
         run: npm run build:landing --workspace=client
       - name: Prepare landing page as Pages entry
