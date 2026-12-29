@@ -24,7 +24,8 @@ describe('multi-page frontend UI', () => {
     const markup = renderAppAtPath('/');
     expect(markup).toContain('One question. Three perspectives. A clearer answer.');
     expect(markup).toContain('Independent answers · Directed review · Browser-local history');
-    expect(markup).toContain('Compare model answers');
+    expect(markup).toContain('Check on GitHub');
+    expect(markup).toContain('href="https://github.com/UserAdityaKhawale/DualMind-AI"');
     expect(markup).toContain('pattern-waves');
     expect(markup).toContain('How DualMind AI Works');
     expect(markup).toContain('Is DualMind AI free to use?');
