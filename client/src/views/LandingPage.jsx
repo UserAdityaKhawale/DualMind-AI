@@ -347,9 +347,19 @@ export default function LandingPage({ theme = 'dark' }) {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-primary !min-h-11 !px-5" target="_blank" rel="noreferrer">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
-                <span>{t('Explore on GitHub')}</span>
+              <a
+                href="https://github.com/UserAdityaKhawale/DualMind-AI"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Check DualMind AI on GitHub"
+                className="btn-primary !min-h-11 !px-5"
+              >
+                <span
+                  className="h-6 w-6 rounded-full bg-white"
+                  style={{ backgroundImage: `url('${import.meta.env.BASE_URL}github-logo.png')`, backgroundSize: '266.667% auto', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' }}
+                  aria-hidden="true"
+                />
+                <span>{t('Check on GitHub')}</span>
               </a>
               <a
                 href="#how-it-works"
@@ -363,22 +373,6 @@ export default function LandingPage({ theme = 'dark' }) {
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">south</span>
               </a>
             </div>
-            <a
-              href="https://github.com/UserAdityaKhawale/DualMind-AI"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View DualMind AI source code on GitHub"
-              title="View source code on GitHub"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-light-border/70 bg-light-surface/70 px-2.5 pr-4 text-[13px] font-medium text-light-text-soft shadow-sm backdrop-blur-md transition-[transform,background-color,box-shadow,color] duration-150 hover:-translate-y-0.5 hover:bg-light-surface-raised hover:text-light-text hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:border-dark-border/70 dark:bg-dark-surface/70 dark:text-dark-text-soft dark:hover:bg-dark-surface-raised dark:hover:text-dark-text dark:focus-visible:ring-dark-primary"
-            >
-              <span
-                className="h-7 w-7 rounded-full bg-white"
-                style={{ backgroundImage: `url('${import.meta.env.BASE_URL}github-logo.png')`, backgroundSize: '266.667% auto', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' }}
-                aria-hidden="true"
-              >
-              </span>
-              <span>Check on GitHub</span>
-            </a>
           </motion.div>
 
           {/* Product Preview: 3-column independent answers + synthesis strip */}
@@ -735,7 +729,7 @@ export default function LandingPage({ theme = 'dark' }) {
             </div>
             <div className="flex flex-wrap gap-3">
               <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-primary !min-h-11 !px-5" target="_blank" rel="noreferrer">
-                <span>{t('Explore on GitHub')}</span>
+                <span>{t('Check on GitHub')}</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
               </a>
               <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" className="btn-secondary !min-h-11 !px-5" target="_blank" rel="noreferrer">Read the guide</a>

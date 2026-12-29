@@ -17,7 +17,10 @@ function MarketingSite() {
   return <div className="min-h-screen flex flex-col">
     <header className="sticky top-0 z-40 px-2 pt-2">
       <div className="content-max min-h-14 flex flex-wrap items-center justify-between gap-3 rounded-full border border-light-border/55 bg-light-surface/70 px-3 py-2 shadow-xl backdrop-blur-2xl dark:border-dark-border/55 dark:bg-dark-surface/70 sm:flex-nowrap sm:px-5">
-        <a href="#top" className="flex items-center gap-2 font-semibold text-light-text dark:text-dark-text"><span className="material-symbols-outlined" aria-hidden="true">hub</span>DualMind AI</a>
+        <a href="#top" className="flex items-center gap-2 font-semibold text-light-text dark:text-dark-text">
+          <img src={`${import.meta.env.BASE_URL}dualmind-wordmark.png`} alt="" className="h-8 w-8 shrink-0 object-contain invert dark:invert-0" />
+          <span>DualMind AI</span>
+        </a>
         <nav aria-label="Page sections" className="hidden items-center gap-1 lg:flex">
           {[['Product', '#top'], ['How it works', '#how-it-works'], ['Security', '#security'], ['FAQ', '#faq']].map(([label, href]) => <a key={href} href={href} className="rounded-full px-3 py-2 text-sm text-light-muted transition-colors hover:bg-light-surface-raised hover:text-light-text dark:text-dark-muted dark:hover:bg-dark-surface-raised dark:hover:text-dark-text">{t(label)}</a>)}
         </nav>
@@ -27,7 +30,7 @@ function MarketingSite() {
             {LANGUAGES.map(language => <option key={language.id} value={language.id}>{language.nativeName}</option>)}
           </select>
           <ThemeModeToggle theme={theme} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} />
-          <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" target="_blank" rel="noreferrer" className="btn-primary !min-h-9 !rounded-full !px-3 text-xs">{t('Explore on GitHub')}<span className="material-symbols-outlined text-sm" aria-hidden="true">arrow_outward</span></a>
+          <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" target="_blank" rel="noreferrer" className="btn-primary !min-h-9 !rounded-full !px-3 text-xs">{t('Check on GitHub')}<span className="material-symbols-outlined text-sm" aria-hidden="true">arrow_outward</span></a>
         </div>
       </div>
     </header>
