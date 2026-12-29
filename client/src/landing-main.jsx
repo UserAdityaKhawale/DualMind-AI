@@ -26,9 +26,13 @@ function MarketingSite() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <label className="sr-only" htmlFor="marketing-language">{t('Language')}</label>
-          <select id="marketing-language" value={locale} onChange={event => setLocale(event.target.value)} className="input-field !min-h-9 !w-auto !py-1.5 text-xs">
-            {LANGUAGES.map(language => <option key={language.id} value={language.id}>{language.nativeName}</option>)}
-          </select>
+          <div className="relative flex h-9 items-center gap-1.5 rounded-full border border-light-border/70 bg-light-surface/80 px-2.5 text-light-text shadow-sm transition-colors hover:bg-light-surface-raised focus-within:ring-2 focus-within:ring-light-primary/60 dark:border-dark-border/70 dark:bg-dark-surface/80 dark:text-dark-text dark:hover:bg-dark-surface-raised dark:focus-within:ring-dark-primary/60">
+            <span className="material-symbols-outlined pointer-events-none text-[17px] text-light-muted dark:text-dark-muted" aria-hidden="true">language</span>
+            <select id="marketing-language" value={locale} onChange={event => setLocale(event.target.value)} className="h-full min-w-16 appearance-none bg-transparent py-1 pl-0.5 pr-5 text-xs font-medium text-inherit outline-none">
+              {LANGUAGES.map(language => <option key={language.id} value={language.id}>{language.nativeName}</option>)}
+            </select>
+            <span className="material-symbols-outlined pointer-events-none absolute right-2 text-[16px] text-light-muted dark:text-dark-muted" aria-hidden="true">expand_more</span>
+          </div>
           <ThemeModeToggle theme={theme} onToggleTheme={() => setTheme(value => value === 'dark' ? 'light' : 'dark')} />
           <a href="https://github.com/UserAdityaKhawale/DualMind-AI#readme" target="_blank" rel="noreferrer" className="btn-primary !min-h-9 !rounded-full !px-3 text-xs">{t('Check on GitHub')}<span className="material-symbols-outlined text-sm" aria-hidden="true">arrow_outward</span></a>
         </div>

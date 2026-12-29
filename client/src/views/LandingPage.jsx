@@ -94,7 +94,7 @@ const PROVIDERS_SHOWCASE = [
   },
   {
     dot: 'bg-gemini',
-    logo: '/provider-gemini.svg',
+    logo: `${import.meta.env.BASE_URL}provider-gemini.svg`,
     logoTone: 'color',
     name: 'Google Gemini',
     model: 'gemini-3.8-flash',
@@ -102,7 +102,7 @@ const PROVIDERS_SHOWCASE = [
   },
   {
     dot: 'bg-claude',
-    logo: '/provider-anthropic.svg',
+    logo: `${import.meta.env.BASE_URL}provider-anthropic.svg`,
     logoTone: 'mono',
     name: 'Anthropic Claude',
     model: 'claude-sonnet-4-6',
@@ -145,7 +145,7 @@ const PREVIEW_ANSWERS = [
   },
   {
     dot: 'bg-gemini',
-    logo: '/provider-gemini.svg',
+    logo: `${import.meta.env.BASE_URL}provider-gemini.svg`,
     logoTone: 'color',
     provider: 'Google Gemini',
     model: 'gemini-3.8-flash',
@@ -154,7 +154,7 @@ const PREVIEW_ANSWERS = [
   },
   {
     dot: 'bg-claude',
-    logo: '/model-claude.svg',
+    logo: `${import.meta.env.BASE_URL}model-claude.svg`,
     logoTone: 'color',
     provider: 'Anthropic Claude',
     model: 'claude-sonnet-4-6',
@@ -165,8 +165,8 @@ const PREVIEW_ANSWERS = [
 
 const MATRIX_MODELS = [
   { id: 'gpt', label: 'OpenAI', dot: 'bg-openai', logo: `${import.meta.env.BASE_URL}provider-openai.svg`, logoTone: 'mono' },
-  { id: 'gem', label: 'Gemini', dot: 'bg-gemini', logo: '/provider-gemini.svg', logoTone: 'color' },
-  { id: 'cld', label: 'Claude', dot: 'bg-claude', logo: '/provider-anthropic.svg', logoTone: 'mono' },
+  { id: 'gem', label: 'Gemini', dot: 'bg-gemini', logo: `${import.meta.env.BASE_URL}provider-gemini.svg`, logoTone: 'color' },
+  { id: 'cld', label: 'Claude', dot: 'bg-claude', logo: `${import.meta.env.BASE_URL}provider-anthropic.svg`, logoTone: 'mono' },
 ];
 
 function StageDiagram({ stageId }) {
