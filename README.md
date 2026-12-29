@@ -1,29 +1,21 @@
-
-<img width="2752" height="1536" alt="Photo" src="https://github.com/user-attachments/assets/4e69494c-19a4-48d0-a9ed-5966eefe0f6b" />
-
-
-<img width="3766" height="1718" alt="Photo2" src="https://github.com/user-attachments/assets/04b87868-4bb9-4cb3-8b2c-d91287ee4cf9" />
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+<div align="center">
 
 # DualMind AI
 
-**Languages:** English · [हिन्दी](README.hi.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md)
+### One question. Three perspectives. A clearer answer.
+
+**Ask multiple AI models, compare their reasoning, and bring the strongest ideas together.**
+
+[English](README.md) · [हिन्दी](README.hi.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md)
+
+<p>
+  <a href="https://github.com/UserAdityaKhawale/DualMind-AI"><img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-DualMind--AI-181717?logo=github&logoColor=white"></a>
+  <img alt="Node.js 22 or newer" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white">
+</p>
+
+</div>
 
 Change the interface language in **Settings & Keys → Language**. Your preference stays in this browser and is not sent with model requests. Provider-generated answers are not automatically translated by this setting.
 
