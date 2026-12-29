@@ -25,15 +25,25 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      # The checked-in lockfile was produced on Windows and npm omitted this
-      # Linux-only optional Rollup package from its install map. Fetch its
-      # tarball directly to avoid npm rebuilding the existing workspace graph.
-      - name: Restore Rollup Linux binary
+      # The checked-in lockfile was produced on Windows and npm omitted Linux
+      # native optional packages from its install map. Fetch them directly to
+      # avoid npm rebuilding the existing workspace graph.
+      - name: Restore Linux native packages
         run: |
-          ROLLUP_VERSION="$(node -p "require('./node_modules/rollup/package.json').version")"
-          mkdir -p node_modules/@rollup/rollup-linux-x64-gnu
-          ROLLUP_TARBALL="$(npm pack "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION" --pack-destination "$RUNNER_TEMP")"
-          tar -xzf "$RUNNER_TEMP/$ROLLUP_TARBALL" -C node_modules/@rollup/rollup-linux-x64-gnu --strip-components=1
+          restore_optional() {
+            local package_name="$1"
+            local parent_package="$2"
+            local version
+            version="$(node -p "require('./node_modules/$parent_package/package.json').optionalDependencies['$package_name']")"
+            mkdir -p "node_modules/$package_name"
+            local tarball
+            tarball="$(npm pack "$package_name@$version" --pack-destination "$RUNNER_TEMP")"
+            tar -xzf "$RUNNER_TEMP/$tarball" -C "node_modules/$package_name" --strip-components=1
+          }
+          restore_optional @rollup/rollup-linux-x64-gnu rollup
+          restore_optional lightningcss-linux-x64-gnu lightningcss
+          restore_optional @tailwindcss/oxide-linux-x64-gnu @tailwindcss/oxide
+          restore_optional @esbuild/linux-x64 esbuild
       - name: Build landing page only
         run: npm run build:landing --workspace=client
       - name: Prepare landing page as Pages entry
