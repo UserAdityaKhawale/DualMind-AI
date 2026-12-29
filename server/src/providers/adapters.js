@@ -32,7 +32,7 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
     gemini: Object.hasOwn(injectedClients, 'gemini') ? injectedClients.gemini : credentials.gemini ? new GoogleGenAI({ apiKey: credentials.gemini, httpOptions: { timeout: config.REQUEST_TIMEOUT_MS, retryOptions: { attempts: 1 } } }) : null,
   };
 
-  async function call(modelId, prompt, { json = false } = {}) {
+  async function call(modelId, prompt, { json = false, signal } = {}) {
     const model = getModel(modelId);
     if (!model) throw new ProviderError('MODEL_UNSUPPORTED');
     const key = credentials[model.provider];
@@ -40,12 +40,15 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
     const startedAt = Date.now();
 
     if (model.provider === 'openai') {
-      const response = await clients.openai.responses.create({
+      const payload = {
         model: model.id,
         input: prompt,
         max_output_tokens: config.MAX_OUTPUT_TOKENS,
         ...(json ? { text: { format: { type: 'json_schema', name: 'peer_review', strict: true, schema: REVIEW_JSON_SCHEMA } } } : {}),
-      });
+      };
+      const response = signal
+        ? await clients.openai.responses.create(payload, { signal })
+        : await clients.openai.responses.create(payload);
       return { text: response.output_text, model: response.model ?? model.id, usage: usageFromOpenAI(response.usage), durationMs: Date.now() - startedAt };
     }
 
@@ -53,7 +56,7 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
       const response = await clients.gemini.models.generateContent({
         model: model.id,
         contents: prompt,
-        config: { maxOutputTokens: config.MAX_OUTPUT_TOKENS, ...(json ? { responseMimeType: 'application/json', responseSchema: REVIEW_JSON_SCHEMA } : {}) },
+        config: { maxOutputTokens: config.MAX_OUTPUT_TOKENS, ...(signal ? { abortSignal: signal } : {}), ...(json ? { responseMimeType: 'application/json', responseSchema: REVIEW_JSON_SCHEMA } : {}) },
       });
       return { text: response.text, model: response.modelVersion ?? model.id, usage: usageFromGemini(response.usageMetadata), durationMs: Date.now() - startedAt };
     }
@@ -62,7 +65,9 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: model.id, max_tokens: config.MAX_OUTPUT_TOKENS, messages: [{ role: 'user', content: prompt }] }),
-      signal: AbortSignal.timeout(config.REQUEST_TIMEOUT_MS),
+      signal: signal
+        ? AbortSignal.any([AbortSignal.timeout(config.REQUEST_TIMEOUT_MS), signal])
+        : AbortSignal.timeout(config.REQUEST_TIMEOUT_MS),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -79,7 +84,7 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
     };
   }
 
-  async function streamGenerate(modelId, prompt, onDelta) {
+  async function streamGenerate(modelId, prompt, onDelta, signal) {
     const model = getModel(modelId);
     if (!model) throw new ProviderError('MODEL_UNSUPPORTED');
     const key = credentials[model.provider];
@@ -87,7 +92,10 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
     const startedAt = Date.now();
 
     if (model.provider === 'openai') {
-      const stream = await clients.openai.responses.create({ model: model.id, input: prompt, max_output_tokens: config.MAX_OUTPUT_TOKENS, stream: true });
+      const payload = { model: model.id, input: prompt, max_output_tokens: config.MAX_OUTPUT_TOKENS, stream: true };
+      const stream = signal
+        ? await clients.openai.responses.create(payload, { signal })
+        : await clients.openai.responses.create(payload);
       let finalResponse;
       for await (const event of stream) {
         if (event.type === 'response.output_text.delta' && event.delta) onDelta(event.delta);
@@ -98,7 +106,7 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
     }
 
     if (model.provider === 'gemini') {
-      const stream = await clients.gemini.models.generateContentStream({ model: model.id, contents: prompt, config: { maxOutputTokens: config.MAX_OUTPUT_TOKENS } });
+      const stream = await clients.gemini.models.generateContentStream({ model: model.id, contents: prompt, config: { maxOutputTokens: config.MAX_OUTPUT_TOKENS, ...(signal ? { abortSignal: signal } : {}) } });
       let lastChunk;
       for await (const chunk of stream) {
         lastChunk = chunk;
@@ -111,7 +119,9 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: model.id, max_tokens: config.MAX_OUTPUT_TOKENS, messages: [{ role: 'user', content: prompt }], stream: true }),
-      signal: AbortSignal.timeout(config.REQUEST_TIMEOUT_MS),
+      signal: signal
+        ? AbortSignal.any([AbortSignal.timeout(config.REQUEST_TIMEOUT_MS), signal])
+        : AbortSignal.timeout(config.REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
@@ -157,9 +167,9 @@ export function createRequestAdapters(config, credentials, injectedClients = {})
   }
 
   return {
-    generate: (modelId, prompt) => call(modelId, prompt),
+    generate: (modelId, prompt, signal) => call(modelId, prompt, { signal }),
     streamGenerate,
-    review: (modelId, prompt, answer, targetModel) => call(modelId, reviewPrompt(prompt, answer, targetModel), { json: true }),
-    synthesize: (modelId, input) => call(modelId, synthesisPrompt(input)),
+    review: (modelId, prompt, answer, targetModel, signal) => call(modelId, reviewPrompt(prompt, answer, targetModel), { json: true, signal }),
+    synthesize: (modelId, input, signal) => call(modelId, synthesisPrompt(input), { signal }),
   };
 }

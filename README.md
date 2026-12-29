@@ -23,6 +23,10 @@
 
 # DualMind AI
 
+**Languages:** English · [हिन्दी](README.hi.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md)
+
+Change the interface language in **Settings & Keys → Language**. Your preference stays in this browser and is not sent with model requests. Provider-generated answers are not automatically translated by this setting.
+
 DualMind AI is a web app for asking several AI models the same question, comparing their answers, asking them to review one another, and producing a final summary. You bring the API keys for the providers you want to use. This is called **Bring Your Own Key (BYOK)**.
 
 This guide is written for people who are new to the project. It explains what the app does, how to run it on your computer, how provider keys and history work, and how to troubleshoot common problems.
@@ -184,9 +188,11 @@ This starts both the Express API and the Vite website. Leave this terminal open 
 
 ### 4. Open the website
 
-Open **http://localhost:5173** in your browser. The API's health check is **http://localhost:3000/api/health**. If the API is running, the health check returns JSON with `"status": "ok"`.
+Open **http://localhost:3000** in your browser. The API's health check is **http://localhost:3001/api/health**. If the API is running, the health check returns JSON with `"status": "ok"`.
 
 The health check only confirms that the API process is responding. It does not test your provider keys, account balance, or provider availability.
+
+The development website and API use separate ports: Vite serves the browser app on `3000`, and Express serves `/api` on `3001`. If you already have a root `.env` file from an older setup, change its `PORT` to `3001` and its `CLIENT_ORIGIN` to `http://localhost:3000` before starting both services. Do not overwrite a local `.env` file if it contains settings you need.
 
 ### Stop the app
 
@@ -196,13 +202,13 @@ Return to the terminal running the app and press **Ctrl+C**.
 
 You can run the two parts separately when you want to see their logs independently.
 
-Terminal 1, start the API:
+Terminal 1, start the API (port 3001 by default):
 
 ~~~powershell
 npm.cmd run dev --workspace=server
 ~~~
 
-Terminal 2, start the website:
+Terminal 2, start the website (port 3000 by default):
 
 ~~~powershell
 npm.cmd run dev --workspace=client
@@ -212,7 +218,7 @@ On macOS or Linux, use `npm` instead of `npm.cmd`. The client calls the API thro
 
 ## Set up provider API keys
 
-1. Open **http://localhost:5173/debate**.
+1. Open **http://localhost:3000/debate**.
 2. Find the API key card for the provider you want to use.
 3. Paste that provider's key into its field. You can use **Show** to check what you typed.
 4. Optionally select **Test**. This sends a real, small request to the provider.
@@ -254,8 +260,8 @@ Open `.env` in a text editor and change only the settings you need. These settin
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `PORT` | `3000` | Port where the Express API listens. |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | Website origin allowed to make cross-origin API requests. Use the exact origin for your deployed website. |
+| `PORT` | `3001` | Port where the Express API listens. |
+| `CLIENT_ORIGIN` | `http://localhost:3000` | Website origin allowed to make cross-origin API requests. Use the exact origin for your deployed website. |
 | `REQUEST_TIMEOUT_MS` | `45000` | Maximum time, in milliseconds, to wait for a provider request. |
 | `MAX_PROMPT_CHARS` | `12000` | Maximum number of prompt characters accepted by the API. |
 | `MAX_OUTPUT_TOKENS` | `2048` | Output-token limit requested from providers. |
@@ -266,7 +272,7 @@ The server validates these values at startup. Invalid values stop the server wit
 
 ### Use a different API port during development
 
-If port 3000 is already being used, set `PORT` for Express and `API_ORIGIN` for Vite to the same new port.
+If the Express API's port is already being used, set `PORT` for Express and `API_ORIGIN` for Vite to the same available port. Keep that port different from the Vite website port.
 
 In PowerShell, from the project root:
 
@@ -282,7 +288,19 @@ In macOS/Linux:
 PORT=3001 API_ORIGIN=http://localhost:3001 npm run dev
 ~~~
 
-Then open **http://localhost:5173** and check **http://localhost:3001/api/health**. These variables only affect the terminal where you set them. Open a fresh terminal to return to the default.
+Then open **http://localhost:3000** and check **http://localhost:3001/api/health**. These variables only affect the terminal where you set them. Open a fresh terminal to return to the default.
+
+If Vite cannot bind to website port 3000, choose an available browser port explicitly:
+
+~~~powershell
+npm.cmd run dev --workspace=client -- --port 3002
+~~~
+
+~~~bash
+npm run dev --workspace=client -- --port 3002
+~~~
+
+The API proxy continues to use the port selected by `PORT` or `API_ORIGIN`.
 
 ## Provider usage and costs
 
@@ -409,15 +427,15 @@ The Vite `/api` proxy is for local development, not production. The current API 
 
 ### The browser page is blank or shows the wrong page
 
-For local development, open **http://localhost:5173** for the website. Port 3000 is the API; visiting it directly does not open the React application.
+For local development, open **http://localhost:3000** for the website. The Express API listens on port 3001 by default. Check the Vite startup message if you started it with a custom port.
 
 ### The website says it cannot load models
 
-Make sure the API is running and visit **http://localhost:3000/api/health**. Restart the app if necessary. If you changed the API port, set both `PORT` and `API_ORIGIN` as described in [Use a different API port during development](#use-a-different-api-port-during-development).
+Make sure the API is running and visit **http://localhost:3001/api/health**. Restart the app if necessary. If you changed the API port, set both `PORT` and `API_ORIGIN` as described in [Use a different API port during development](#use-a-different-api-port-during-development).
 
 ### Port 3000 is busy
 
-Use a different port for both `PORT` and `API_ORIGIN`. The two values must point to the same API server. See the port configuration instructions above.
+Use a different port for the service that reports the conflict. Keep the Vite website and Express API on separate ports, and set `PORT` and `API_ORIGIN` to the same API port. See the port configuration instructions above.
 
 ### A key or model is rejected
 

@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { config } from './config.js';
@@ -11,7 +15,7 @@ const adapters = {
   synthesize: vi.fn(async (modelId, input) => ({ text: `Synthesis by ${modelId} from ${input.results.length} answers`, model: modelId, usage: null, durationMs: 7 })),
 };
 const adapterFactory = vi.fn(() => adapters);
-const createTestApp = () => createDebateApp({ appConfig: config, adapterFactory });
+const createTestApp = (options = {}) => createDebateApp({ appConfig: config, adapterFactory, ...options });
 
 beforeEach(() => { vi.clearAllMocks(); });
 
@@ -40,7 +44,7 @@ describe('Multi-model API foundation', () => {
     expect(response.text).toContain('event: delta\ndata: {"text":"answer to Question"}');
     expect(response.text).toContain('event: done\ndata: {"modelId":"gpt-5.5"');
     expect(response.text).not.toContain('stream-secret');
-    expect(adapters.streamGenerate).toHaveBeenCalledWith('gpt-5.5', 'Question', expect.any(Function));
+    expect(adapters.streamGenerate).toHaveBeenCalledWith('gpt-5.5', 'Question', expect.any(Function), expect.any(AbortSignal));
   });
 
   it('rejects unsupported models and malformed prompts before provider calls', async () => {
@@ -60,7 +64,46 @@ describe('Multi-model API foundation', () => {
     expect(self.body.error.code).toBe('SELF_REVIEW_NOT_ALLOWED');
     expect(review.status).toBe(200);
     expect(review.body.review).toMatchObject({ assessment: 'Useful but unverified.', confidence: 'medium' });
-    expect(adapters.review).toHaveBeenCalledWith('gpt-5.5', 'Question', 'Gemini answer', 'gemini-3.8-flash');
+    expect(adapters.review).toHaveBeenCalledWith('gpt-5.5', 'Question', 'Gemini answer', 'gemini-3.8-flash', expect.any(AbortSignal));
+  });
+
+  it('rejects an unsupported target model before calling the reviewer', async () => {
+    const response = await request(createTestApp()).post('/api/review').send({
+      prompt: 'Question', modelId: 'gpt-5.5', apiKey: 'secret', answer: 'Answer', targetModel: 'not-a-model',
+    });
+    expect(response.status).toBe(400);
+    expect(adapters.review).not.toHaveBeenCalled();
+  });
+
+  it('aborts upstream streaming work when the client disconnects', async () => {
+    let providerSignal;
+    let resolveAbort;
+    const aborted = new Promise((resolve) => { resolveAbort = resolve; });
+    const streamGenerate = vi.fn((_modelId, _prompt, onDelta, signal) => {
+      providerSignal = signal;
+      onDelta('partial response');
+      return new Promise((resolve) => signal.addEventListener('abort', () => {
+        resolveAbort();
+        resolve({ model: 'gpt-5.5', usage: null });
+      }, { once: true }));
+    });
+    const server = createTestApp({ adapterFactory: () => ({ ...adapters, streamGenerate }) }).listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const clientRequest = http.request({
+      host: '127.0.0.1', port: server.address().port, path: '/api/generate/stream', method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+    }, (response) => response.once('data', () => clientRequest.destroy()));
+    clientRequest.on('error', () => {});
+    clientRequest.end(JSON.stringify({ prompt: 'Question', modelId: 'gpt-5.5', apiKey: 'secret' }));
+
+    try {
+      await Promise.race([aborted, new Promise((_, reject) => setTimeout(() => reject(new Error('Upstream abort was not observed')), 1000))]);
+      expect(providerSignal).toBeInstanceOf(AbortSignal);
+      expect(providerSignal.aborted).toBe(true);
+    } finally {
+      server.closeAllConnections?.();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 
   it('synthesizes from available answers and identifies review coverage', async () => {
@@ -76,5 +119,25 @@ describe('Multi-model API foundation', () => {
   it('sets no-store headers so per-request key material is not cached', async () => {
     const response = await request(createTestApp()).get('/api/health');
     expect(response.headers['cache-control']).toBe('no-store');
+  });
+
+  it('serves built frontend routes while returning 404 JSON for unknown API endpoints', async () => {
+    const staticDir = mkdtempSync(path.join(os.tmpdir(), 'dualmind-dist-'));
+    try {
+      writeFileSync(path.join(staticDir, 'index.html'), '<!doctype html><html><body><div id="root"></div></body></html>');
+      const app = createDebateApp({ appConfig: config, adapterFactory, staticDir });
+      const rootResponse = await request(app).get('/');
+      const routeResponse = await request(app).get('/debate');
+      const apiMissingResponse = await request(app).get('/api/does-not-exist');
+      expect(rootResponse.status).toBe(200);
+      expect(rootResponse.headers['content-type']).toContain('text/html');
+      expect(rootResponse.text).toContain('<div id="root"></div>');
+      expect(routeResponse.status).toBe(200);
+      expect(routeResponse.text).toContain('<div id="root"></div>');
+      expect(apiMissingResponse.status).toBe(404);
+      expect(apiMissingResponse.body.error.code).toBe('NOT_FOUND');
+    } finally {
+      rmSync(staticDir, { recursive: true, force: true });
+    }
   });
 });

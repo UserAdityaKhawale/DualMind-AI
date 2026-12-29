@@ -12,6 +12,44 @@ describe('provider adapters', () => {
     expect(result).toMatchObject({ text: 'Answer', model: 'gpt-5.5', usage: { inputTokens: 7, outputTokens: 11 } });
   });
 
+  it('passes request cancellation signals through OpenAI and Gemini adapters', async () => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const openaiCreate = vi.fn().mockResolvedValue({ output_text: 'Answer', model: 'gpt-5.5' });
+    const openai = createProviderAdapters(config, { openai: 'session-key' }, { openai: { responses: { create: openaiCreate } } });
+    await openai.generate('gpt-5.5', 'Question', signal);
+    expect(openaiCreate).toHaveBeenCalledWith(expect.objectContaining({ model: 'gpt-5.5' }), { signal });
+
+    const geminiGenerate = vi.fn().mockResolvedValue({ text: 'Answer', modelVersion: 'gemini-3.8-flash' });
+    const gemini = createProviderAdapters(config, { gemini: 'session-key' }, { gemini: { models: { generateContent: geminiGenerate } } });
+    await gemini.generate('gemini-3.8-flash', 'Question', signal);
+    expect(geminiGenerate).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ abortSignal: signal }) }));
+  });
+
+  it('passes cancellation signals into all provider streaming requests', async () => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const openaiCreate = vi.fn(async function* () {
+      yield { type: 'response.completed', response: { model: 'gpt-5.5' } };
+    });
+    const openai = createProviderAdapters(config, { openai: 'session-key' }, { openai: { responses: { create: openaiCreate } } });
+    await openai.streamGenerate('gpt-5.5', 'Question', () => {}, signal);
+    expect(openaiCreate).toHaveBeenCalledWith(expect.objectContaining({ stream: true }), { signal });
+
+    const geminiStream = vi.fn(async () => (async function* () { yield { text: 'Answer' }; })());
+    const gemini = createProviderAdapters(config, { gemini: 'session-key' }, { gemini: { models: { generateContentStream: geminiStream } } });
+    await gemini.streamGenerate('gemini-3.8-flash', 'Question', () => {}, signal);
+    expect(geminiStream).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ abortSignal: signal }) }));
+
+    const fetch = vi.fn(async () => new Response('event: message_stop\ndata: {"type":"message_stop"}\n\n', { status: 200 }));
+    const anthropic = createProviderAdapters(config, { anthropic: 'session-key' }, { fetch });
+    await anthropic.streamGenerate('claude-sonnet-4-6', 'Question', () => {}, signal);
+    const upstreamSignal = fetch.mock.calls[0][1].signal;
+    controller.abort();
+    expect(upstreamSignal).toBeInstanceOf(AbortSignal);
+    expect(upstreamSignal.aborted).toBe(true);
+  });
+
   it('normalizes Gemini generation and usage', async () => {
     const generateContent = vi.fn().mockResolvedValue({ text: 'Answer', modelVersion: 'gemini-3.8-flash', usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 9 } });
     const adapters = createProviderAdapters(config, { gemini: 'session-key' }, { gemini: { models: { generateContent } } });

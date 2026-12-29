@@ -2,6 +2,9 @@ import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { parseReview } from './workflow.js';
 import { toPublicProviderError } from './providers/errors.js';
@@ -13,7 +16,7 @@ const promptSchema = z.string().trim().min(1).max(config.MAX_PROMPT_CHARS);
 const modelSchema = z.string().min(1).max(200).refine((id) => Boolean(getModel(id)), 'Unsupported model');
 const commonFields = { prompt: promptSchema, modelId: modelSchema, apiKey: credentialSchema };
 const generateSchema = z.object(commonFields).strict();
-const reviewSchema = z.object({ ...commonFields, answer: z.string().trim().min(1).max(40000), targetModel: z.string().min(1).max(200) }).strict();
+const reviewSchema = z.object({ ...commonFields, answer: z.string().trim().min(1).max(40000), targetModel: modelSchema }).strict();
 const testSchema = z.object({ modelId: modelSchema, apiKey: credentialSchema }).strict();
 const synthesisSchema = z.object({
   ...commonFields,
@@ -26,7 +29,18 @@ function resultError(error) {
   return { status: safe.status, error: safe.error };
 }
 
-export function createDebateApp({ appConfig = config, adapterFactory = createRequestAdapters } = {}) {
+function requestAbortSignal(request, response) {
+  const controller = new AbortController();
+  request.once('aborted', () => controller.abort());
+  response.once('close', () => {
+    if (!response.writableEnded) controller.abort();
+  });
+  return controller.signal;
+}
+
+const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+
+export function createDebateApp({ appConfig = config, adapterFactory = createRequestAdapters, staticDir = clientDist } = {}) {
   const app = express();
   const operationLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -49,11 +63,13 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     if (!parsed.success) return response.status(400).json({ error: { code: 'INVALID_PROVIDER_TEST', message: 'Select a supported model and provide its API key.' } });
     const { modelId, apiKey } = parsed.data;
     const model = getModel(modelId);
+    const signal = requestAbortSignal(request, response);
     try {
-      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).generate(modelId, 'Reply with only: OK');
+      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).generate(modelId, 'Reply with only: OK', signal);
       if (!result.text?.trim()) throw Object.assign(new Error('Empty provider output'), { code: 'EMPTY_RESPONSE' });
       return response.json({ status: 'connected', model: result.model });
     } catch (error) {
+      if (signal.aborted) return;
       const safe = resultError(error);
       return response.status(502).json({ status: 'failed', error: safe.error });
     }
@@ -65,11 +81,13 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     const { prompt, modelId, apiKey } = parsed.data;
     const model = getModel(modelId);
     const startedAt = Date.now();
+    const signal = requestAbortSignal(request, response);
     try {
-      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).generate(modelId, prompt);
+      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).generate(modelId, prompt, signal);
       if (!result.text?.trim()) throw Object.assign(new Error('Empty provider output'), { code: 'EMPTY_RESPONSE' });
       return response.json({ status: 'success', modelId, provider: model.provider, model: result.model, text: result.text, usage: result.usage, durationMs: Date.now() - startedAt });
     } catch (error) {
+      if (signal.aborted) return;
       const safe = resultError(error);
       console.warn(`${model.provider} generation failed: ${safe.error.code}`);
       return response.status(502).json({ status: safe.status, modelId, provider: model.provider, error: safe.error, durationMs: Date.now() - startedAt });
@@ -82,6 +100,7 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     const { prompt, modelId, apiKey } = parsed.data;
     const model = getModel(modelId);
     const startedAt = Date.now();
+    const signal = requestAbortSignal(request, response);
     response.status(200).set({
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-store',
@@ -91,9 +110,10 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     response.flushHeaders();
     const send = (event, data) => { if (!response.destroyed) response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
     try {
-      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).streamGenerate(modelId, prompt, (text) => send('delta', { text }));
+      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).streamGenerate(modelId, prompt, (text) => send('delta', { text }), signal);
       send('done', { modelId, provider: model.provider, model: result.model, usage: result.usage, durationMs: Date.now() - startedAt });
     } catch (error) {
+      if (signal.aborted) return;
       const safe = resultError(error);
       console.warn(`${model.provider} streaming generation failed: ${safe.error.code}`);
       send('error', { status: safe.status, modelId, provider: model.provider, error: safe.error, durationMs: Date.now() - startedAt });
@@ -107,11 +127,13 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     const model = getModel(modelId);
     if (modelId === targetModel) return response.status(400).json({ error: { code: 'SELF_REVIEW_NOT_ALLOWED', message: 'A model cannot review its own answer in the peer-review stage.' } });
     const startedAt = Date.now();
+    const signal = requestAbortSignal(request, response);
     try {
-      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).review(modelId, prompt, answer, targetModel);
+      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).review(modelId, prompt, answer, targetModel, signal);
       const review = parseReview(result.text);
       return response.json({ status: 'success', reviewerModel: modelId, targetModel, provider: model.provider, review, usage: result.usage, durationMs: Date.now() - startedAt });
     } catch (error) {
+      if (signal.aborted) return;
       const safe = resultError(error?.message === 'MALFORMED_OUTPUT' ? Object.assign(new Error(), { code: 'INVALID_REVIEW_OUTPUT' }) : error);
       console.warn(`${model.provider} review failed: ${safe.error.code}`);
       return response.status(502).json({ status: safe.status, reviewerModel: modelId, targetModel, provider: model.provider, error: safe.error, durationMs: Date.now() - startedAt });
@@ -124,17 +146,26 @@ export function createDebateApp({ appConfig = config, adapterFactory = createReq
     const { prompt, modelId, apiKey, results, reviews } = parsed.data;
     const model = getModel(modelId);
     const startedAt = Date.now();
+    const signal = requestAbortSignal(request, response);
     try {
-      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).synthesize(modelId, { prompt, results, reviews });
+      const result = await adapterFactory(appConfig, { [model.provider]: apiKey }).synthesize(modelId, { prompt, results, reviews }, signal);
       if (!result.text?.trim()) throw Object.assign(new Error('Empty provider output'), { code: 'EMPTY_RESPONSE' });
       return response.json({ status: 'success', modelId, provider: model.provider, model: result.model, text: result.text, usage: result.usage, durationMs: Date.now() - startedAt, reviewCoverage: { completed: reviews.filter((item) => item.status === 'success').length, total: reviews.length } });
     } catch (error) {
+      if (signal.aborted) return;
       const safe = resultError(error);
       console.warn(`${model.provider} synthesis failed: ${safe.error.code}`);
       return response.status(502).json({ status: safe.status, modelId, provider: model.provider, error: safe.error, durationMs: Date.now() - startedAt });
     }
   });
 
+  app.use('/api', (_request, response) => response.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint was not found.' } }));
+  if (staticDir && existsSync(path.join(staticDir, 'index.html'))) {
+    app.use(express.static(staticDir));
+    app.get('*', (_request, response) => {
+      response.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
   app.use((_request, response) => response.status(404).json({ error: { code: 'NOT_FOUND', message: 'The requested endpoint was not found.' } }));
   app.use((error, _request, response, _next) => {
     if (error?.type === 'entity.too.large') return response.status(413).json({ error: { code: 'REQUEST_TOO_LARGE', message: 'The request body is too large.' } });
